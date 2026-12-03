@@ -7847,6 +7847,9 @@ def test_bulk_salary_payment_uses_posted_payroll_and_hits_treasury(client):
     assert page.status_code == 200
     assert "paySalariesForm" in body
     assert "موظف أ" in body and "موظف ب" in body
+    # إجمالي المرحّل (موظف أ بس = 1.000) تحت القايمة، والمسودة برّاه
+    assert 'id="payPostedTotal">1.000<' in body
+    assert "كشف غير مرحّل" in body
 
     base = {
         "action": "pay_salaries", "period_month": "2026-10",

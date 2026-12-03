@@ -770,6 +770,16 @@ def register(app):
                 "remaining": left,
                 "payable": slip.status == "مرحل" and left > 0,
             })
+        posted_rows = [item for item in pay_rows if item["status"] == "مرحل"]
+        pay_totals = {
+            "posted_net": round(sum(item["net"] for item in posted_rows), 2),
+            "posted_count": len(posted_rows),
+            "paid": round(sum(item["paid"] for item in posted_rows), 2),
+            "remaining": round(sum(item["remaining"] for item in posted_rows), 2),
+            "draft_net": round(sum(item["net"] for item in pay_rows if item["status"] != "مرحل"), 2),
+            "draft_count": len(pay_rows) - len(posted_rows),
+            "sheet_net": totals.get("net", 0.0),
+        }
         return render_template(
             "hr.html",
             period_month=period_month,
@@ -786,6 +796,7 @@ def register(app):
             treasury_accounts=treasury_accounts,
             payments=payments,
             pay_rows=pay_rows,
+            pay_totals=pay_totals,
             salary_expense=salary_expense,
             salary_expense_balance=round(salary_expense_balance, 2),
             tag_options=EMPLOYEE_TAG_OPTIONS,
