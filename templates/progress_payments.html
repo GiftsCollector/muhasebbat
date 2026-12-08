@@ -112,7 +112,7 @@
               </div>
               <div class="col-6 col-md-2">
                 <label class="form-label">سابق</label>
-                <input class="form-control line-prev" value="0" inputmode="decimal" autocomplete="off" title="بيتحسب من المستخلصات السابقة لنفس البند. تقدر تعدّله أو تمسحه.">
+                <input class="form-control line-prev" value="" placeholder="0" inputmode="decimal" autocomplete="off" title="اختياري: اكتب الكمية السابقة لو عايز. الرقم المحسوب من المستخلصات القديمة بيظهر كاقتراح بس ومش بيتكتب لوحده.">
               </div>
               <div class="col-6 col-md-2">
                 <label class="form-label">إجمالي منفذ</label>
@@ -605,16 +605,14 @@
     function recalc() {
       let worksTotal = 0;
       container.querySelectorAll('.item-row').forEach(function (row) {
+        /* «سابق» اختياري ويدوي: مش بيتكتب لوحده. المحسوب من المستخلصات القديمة بيظهر كاقتراح (placeholder) بس */
         const prevField = row.querySelector('.line-prev');
-        /* لو المستخدم عدّل «سابق» بإيده (أو مسحه) نحترم قيمته، وبتتحسب تلقائي تاني لما يغيّر البند أو الوحدة */
-        const manualPrev = row.dataset.prevManual === '1' && prevField;
-        const prev = manualPrev
-          ? (parseFloat(String(prevField.value).replace(/,/g, '')) || 0)
-          : previousQty(row);
+        const suggested = previousQty(row);
+        const prev = prevField ? (parseFloat(String(prevField.value).replace(/,/g, '')) || 0) : 0;
+        if (prevField) prevField.placeholder = suggested > 0 ? 'المحسوب ' + format(suggested) : '0';
         const qty = num(row.querySelector('.line-qty'));
         const rate = num(row.querySelector('.line-rate'));
         const cumField = row.querySelector('.line-cum');
-        if (prevField && !manualPrev) prevField.value = format(prev);
         if (cumField) cumField.value = format(prev + qty);
         const lineTotal = Math.round(qty * rate * 100) / 100;
         const totalField = row.querySelector('.line-total');
@@ -657,18 +655,6 @@
       });
     });
 
-    /* قبل recalc: تعديل «سابق» يدوي يتثبّت، وتغيير البند أو الوحدة يرجّعه تلقائي */
-    function trackPrevEdit(event) {
-      const row = event.target.closest && event.target.closest('.item-row');
-      if (!row) return;
-      if (event.target.matches('.line-prev')) {
-        row.dataset.prevManual = '1';
-      } else if (event.target.matches('input[name="description"], select[name="unit"], input[name="boq_item_id"], select[name="boq_item_id"]')) {
-        delete row.dataset.prevManual;
-      }
-    }
-    container.addEventListener('input', trackPrevEdit);
-    container.addEventListener('change', trackPrevEdit);
     form.addEventListener('input', recalc);
     form.addEventListener('change', recalc);
 
@@ -676,7 +662,6 @@
       const template = container.querySelector('.item-row');
       if (!template) return;
       const clone = template.cloneNode(true);
-      delete clone.dataset.prevManual;
       clone.querySelectorAll('.searchable-select').forEach(function (wrap) {
         const select = wrap.querySelector('select');
         if (select && wrap.parentNode) {
@@ -694,7 +679,8 @@
       });
       clone.querySelectorAll('input').forEach(function (input) {
         if (input.classList.contains('searchable-select-input')) return;
-        if (input.classList.contains('line-qty') || input.classList.contains('line-rate') || input.classList.contains('line-total') || input.classList.contains('line-prev') || input.classList.contains('line-cum')) {
+        if (input.classList.contains('line-prev')) { input.value = ''; return; }
+        if (input.classList.contains('line-qty') || input.classList.contains('line-rate') || input.classList.contains('line-total') || input.classList.contains('line-cum')) {
           input.value = '0';
         } else {
           input.value = '';

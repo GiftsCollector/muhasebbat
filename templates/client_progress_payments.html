@@ -130,7 +130,7 @@
               </div>
               <div class="col-6 col-md-2">
                 <label class="form-label">سابق</label>
-                <input class="form-control line-prev bg-light" value="0" readonly tabindex="-1">
+                <input class="form-control line-prev" value="" placeholder="0" inputmode="decimal" autocomplete="off" title="اختياري: اكتب الكمية السابقة لو عايز. الرقم المحسوب من المستخلصات القديمة بيظهر كاقتراح بس ومش بيتكتب لوحده.">
               </div>
               <div class="col-6 col-md-2">
                 <label class="form-label">إجمالي منفذ</label>
@@ -359,12 +359,14 @@
     function recalc() {
       let worksTotal = 0;
       container.querySelectorAll('.item-row').forEach(function (row) {
-        const prev = previousQty(row);
+        /* «سابق» اختياري ويدوي: مش بيتكتب لوحده. المحسوب بيظهر كاقتراح (placeholder) بس */
+        const prevField = row.querySelector('.line-prev');
+        const suggested = previousQty(row);
+        const prev = prevField ? (parseFloat(String(prevField.value).replace(/,/g, '')) || 0) : 0;
+        if (prevField) prevField.placeholder = suggested > 0 ? 'المحسوب ' + format(suggested) : '0';
         const qty = num(row.querySelector('.line-qty'));
         const rate = num(row.querySelector('.line-rate'));
-        const prevField = row.querySelector('.line-prev');
         const cumField = row.querySelector('.line-cum');
-        if (prevField) prevField.value = format(prev);
         if (cumField) cumField.value = format(prev + qty);
         const lineTotal = Math.round(qty * rate * 100) / 100;
         const totalField = row.querySelector('.line-total');
@@ -433,7 +435,8 @@
       });
       clone.querySelectorAll('input').forEach(function (input) {
         if (input.classList.contains('searchable-select-input')) return;
-        if (input.classList.contains('line-qty') || input.classList.contains('line-rate') || input.classList.contains('line-total') || input.classList.contains('line-prev') || input.classList.contains('line-cum')) {
+        if (input.classList.contains('line-prev')) { input.value = ''; return; }
+        if (input.classList.contains('line-qty') || input.classList.contains('line-rate') || input.classList.contains('line-total') || input.classList.contains('line-cum')) {
           input.value = '0';
         } else {
           input.value = '';
